@@ -1,12 +1,17 @@
 import React, { useState } from 'react';
 import * as XLSX from 'xlsx';
-import { Upload, FileText, Printer, AlertCircle } from 'lucide-react';
+import { Upload, FileText, Printer, AlertCircle, Download } from 'lucide-react';
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf/dist/jspdf.umd.min.js';
+import logo2Img from './assets/logo2.png';
 import './App.css';
 
 function App() {
   const [employees, setEmployees] = useState([]);
   const [fileName, setFileName] = useState('');
   const [error, setError] = useState('');
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState('');
 
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
@@ -40,6 +45,7 @@ function App() {
 
           const email = getVal('EmailID') || getVal('Email ID') || getVal('Email');
           const name = getVal('Emp name') || getVal('Employee Name') || getVal('Name');
+          const team = getVal('team') || getVal('Team') || getVal('Team Name') || getVal('Department') || getVal('BU');
           const path = getVal('Learning path') || getVal('Learning Path');
           const skill = getVal('skills') || getVal('Skill');
           const startQ = getVal('Start Quarter');
@@ -52,9 +58,12 @@ function App() {
             grouped[email] = {
               name,
               email,
+              team,
               learningPath: path,
               courses: []
             };
+          } else if (!grouped[email].team && team) {
+            grouped[email].team = team;
           }
 
           grouped[email].courses.push({
@@ -83,6 +92,65 @@ function App() {
     window.print();
   };
 
+  const handleDownloadPDF = async () => {
+    const pageElements = document.querySelectorAll('.idp-page');
+    if (!pageElements || pageElements.length === 0) return;
+
+    setIsDownloading(true);
+    setDownloadProgress(`Preparing 0 of ${pageElements.length}...`);
+
+    try {
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      const total = pageElements.length;
+
+      for (let i = 0; i < total; i++) {
+        const pageEl = pageElements[i];
+        setDownloadProgress(`Rendering page ${i + 1} of ${total}...`);
+
+        // Give browser a frame to update progress text
+        await new Promise(r => setTimeout(r, 10));
+
+        const canvas = await html2canvas(pageEl, {
+          scale: 2,
+          useCORS: true,
+          logging: false,
+          windowWidth: pageEl.scrollWidth,
+          windowHeight: pageEl.scrollHeight
+        });
+
+        const imgData = canvas.toDataURL('image/jpeg', 0.95);
+        const imgWidth = 210;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        const renderHeight = Math.min(imgHeight, 297);
+
+        if (i > 0) {
+          pdf.addPage('a4', 'portrait');
+        }
+
+        // Fit image preserving exact aspect ratio (no vertical distortion)
+        pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, renderHeight);
+      }
+
+      const pdfFileName = fileName
+        ? fileName.replace(/\.[^/.]+$/, "") + '_IDPs.pdf'
+        : 'Employee_IDPs.pdf';
+
+      setDownloadProgress('Saving PDF file...');
+      pdf.save(pdfFileName);
+    } catch (err) {
+      console.error("PDF download error:", err);
+      setError("Error generating PDF download. Try using the Print button instead.");
+    } finally {
+      setIsDownloading(false);
+      setDownloadProgress('');
+    }
+  };
+
   return (
     <div className="app-container">
       {/* Non-printable Header / Upload Area */}
@@ -95,13 +163,13 @@ function App() {
             <h1>IDP Maker</h1>
           </div>
           <p className="subtitle">Upload employee learning data to generate beautifully formatted Individual Development Plans.</p>
-          
+
           <div className="upload-box">
-            <input 
-              type="file" 
-              id="file-upload" 
-              accept=".xlsx, .xls" 
-              onChange={handleFileUpload} 
+            <input
+              type="file"
+              id="file-upload"
+              accept=".xlsx, .xls"
+              onChange={handleFileUpload}
             />
             <label htmlFor="file-upload" className="upload-label">
               <Upload size={36} className="upload-icon" />
@@ -125,6 +193,10 @@ function App() {
                 <Printer size={20} />
                 Generate & Print PDFs
               </button>
+              <button className="btn-secondary" onClick={handleDownloadPDF} disabled={isDownloading}>
+                <Download size={20} />
+                {isDownloading ? (downloadProgress || "Generating PDF...") : "Download PDF"}
+              </button>
             </div>
           )}
         </div>
@@ -132,11 +204,22 @@ function App() {
 
       {/* Printable Area */}
       <div className="print-container">
-        {employees.map((emp, index) => (
-          <div key={emp.email} className="idp-page">
+        {employees.map((emp, index) => {
+          const courseCount = emp.courses.length;
+          let layoutClass = '';
+          if (courseCount > 14) {
+            layoutClass = 'ultra-dense-mode';
+          } else if (courseCount > 9) {
+            layoutClass = 'dense-mode';
+          } else if (courseCount > 5) {
+            layoutClass = 'compact-mode';
+          }
+
+          return (
+            <div key={emp.email} className={`idp-page ${layoutClass}`}>
             <div className="idp-header">
               <div className="idp-header-left">
-                <div className="header-title">Individual Development Plan</div>
+                <div className="header-title">Individual Development Plan 2026-27</div>
                 <div className="emp-details">
                   <div className="detail-item">
                     <span className="detail-label">Employee Name</span>
@@ -153,21 +236,29 @@ function App() {
                 </div>
               </div>
               <div className="idp-header-right">
-                <div className="corporate-badge">
-                  <span className="corporate-text">CONFIDENTIAL</span>
-                </div>
+                <img
+                  src={logo2Img}
+                  alt="Company Logo"
+                  className="corporate-logo"
+                  style={{ opacity: 0.5 }}
+                />
+                {emp.team && (
+                  <div className="header-team-text">
+                    {emp.team}
+                  </div>
+                )}
               </div>
             </div>
 
             <div className="idp-body">
-              <h3 className="section-title">Assigned Curriculums & Skills</h3>
+              <h3 className="section-title">Assigned Skills</h3>
               <table className="idp-table">
                 <thead>
                   <tr>
-                    <th>Skill / Topic</th>
+                    <th>Skills</th>
                     <th>Start Quarter</th>
                     <th>End Quarter</th>
-                    <th>Instructor</th>
+                    <th>Mentor</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -192,12 +283,13 @@ function App() {
             <div className="idp-footer">
               <div className="footer-line"></div>
               <div className="footer-content">
-                <p>Generated via IDP Maker • {new Date().toLocaleDateString()}</p>
-                <p className="page-num">Page 1 of 1</p>
+                {/* <p>Rishabh Software</p> */}
+                <p className="page-num">Talent Development</p>
               </div>
             </div>
           </div>
-        ))}
+        );
+      })}
       </div>
     </div>
   );

@@ -149,6 +149,10 @@ body {
 /* Buttons */
 .action-buttons {
   margin-top: 1.5rem;
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
 }
 
 .btn-primary {
@@ -170,8 +174,38 @@ body {
 .btn-primary:hover {
   background-color: #1d4ed8;
 }
+
 .btn-primary:active {
   transform: translateY(1px);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #059669;
+  color: white;
+  border: none;
+  padding: 0.875rem 2rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+  box-shadow: 0 4px 6px -1px rgba(5, 150, 105, 0.2);
+}
+
+.btn-secondary:hover {
+  background-color: #047857;
+}
+
+.btn-secondary:active {
+  transform: translateY(1px);
+}
+
+.btn-secondary:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 /* --- PRINTABLE SECTION (PREVIEW) --- */
@@ -189,30 +223,56 @@ body {
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
   overflow: hidden;
   border: 1px solid var(--border-color);
+  width: 850px;
+  min-height: 1200px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  box-sizing: border-box;
 }
 
 .idp-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  padding: 2.5rem;
-  background-color: var(--accent-color);
+  align-items: center;
+  padding: 2.25rem 2.5rem;
+  background: linear-gradient(135deg, #7c3aed 0%, #c026d3 70%, #9f1239 100%);
   color: white;
+  position: relative;
+}
+
+.idp-header-right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header-team-text {
+  position: absolute;
+  bottom: 1rem;
+  right: 2.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: white;
+  white-space: nowrap;
+  letter-spacing: 0.03em;
+  text-align: right;
 }
 
 .header-title {
-  font-size: 0.875rem;
+  font-size: 1.4rem;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-weight: 700;
-  color: #94a3b8;
-  margin-bottom: 1.5rem;
+  letter-spacing: 0.08em;
+  font-weight: 800;
+  color: white;
+  margin-bottom: 1.25rem;
+  text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 .emp-details {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
 }
 
 .detail-item {
@@ -224,40 +284,35 @@ body {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #94a3b8;
-  margin-bottom: 0.25rem;
+  color: rgba(255, 255, 255, 0.8);
+  margin-bottom: 0.2rem;
 }
 
 .detail-value {
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   font-weight: 600;
   color: white;
 }
 
-.corporate-badge {
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-}
-
-.corporate-text {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.7);
+.corporate-logo {
+  max-width: 180px;
+  max-height: 110px;
+  object-fit: contain;
+  border-radius: 8px;
 }
 
 .idp-body {
-  padding: 2.5rem;
+  padding: 2.25rem 2.5rem;
+  flex-grow: 1;
 }
 
 .section-title {
   font-size: 1.125rem;
   font-weight: 700;
   color: var(--accent-color);
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.25rem;
   border-bottom: 2px solid var(--bg-color);
-  padding-bottom: 0.75rem;
+  padding-bottom: 0.6rem;
 }
 
 .idp-table {
@@ -267,7 +322,7 @@ body {
 }
 
 .idp-table th {
-  padding: 1rem;
+  padding: 0.85rem 1rem;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-secondary);
@@ -276,7 +331,7 @@ body {
 }
 
 .idp-table td {
-  padding: 1rem;
+  padding: 0.85rem 1rem;
   border-bottom: 1px solid var(--border-color);
   color: var(--accent-color);
   vertical-align: middle;
@@ -301,24 +356,83 @@ body {
 }
 
 .idp-footer {
-  padding: 0 2.5rem 2rem;
+  padding: 0 2.5rem 1.75rem;
+  margin-top: auto;
 }
 
 .footer-line {
   height: 1px;
   background-color: var(--border-color);
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.25rem;
 }
 
 .footer-content {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   color: var(--text-secondary);
   font-size: 0.875rem;
 }
 
 .page-num {
   font-weight: 500;
+}
+
+/* --- COMPACT MODE (6 to 9 skills) --- */
+.compact-mode .idp-body {
+  padding: 1.5rem 2.5rem;
+}
+.compact-mode .idp-table th,
+.compact-mode .idp-table td {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.825rem;
+}
+.compact-mode .badge {
+  padding: 0.18rem 0.55rem;
+  font-size: 0.78rem;
+}
+
+/* --- DENSE MODE (10 to 14 skills) --- */
+.dense-mode .idp-body {
+  padding: 1.25rem 2.5rem;
+}
+.dense-mode .section-title {
+  font-size: 1rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.4rem;
+}
+.dense-mode .idp-table th {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.78rem;
+}
+.dense-mode .idp-table td {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.75rem;
+}
+.dense-mode .badge {
+  padding: 0.12rem 0.45rem;
+  font-size: 0.725rem;
+}
+
+/* --- ULTRA DENSE MODE (15+ skills) --- */
+.ultra-dense-mode .idp-body {
+  padding: 1rem 2.5rem;
+}
+.ultra-dense-mode .section-title {
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.3rem;
+}
+.ultra-dense-mode .idp-table th {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.72rem;
+}
+.ultra-dense-mode .idp-table td {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.7rem;
+}
+.ultra-dense-mode .badge {
+  padding: 0.08rem 0.4rem;
+  font-size: 0.675rem;
 }
 
 /* --- PRINT MEDIA QUERIES --- */
@@ -353,13 +467,16 @@ body {
     box-shadow: none;
     border: none;
     border-radius: 0;
-    /* Force page break after each IDP except the last one */
     page-break-after: always;
     break-after: page;
+    page-break-inside: avoid;
+    break-inside: avoid;
     width: 100%;
     height: 100vh;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
   }
 
   /* Prevent page break inside the last item */
@@ -370,12 +487,15 @@ body {
 
   /* Make sure the header background prints accurately */
   .idp-header {
-    background-color: var(--accent-color) !important;
     -webkit-print-color-adjust: exact !important;
     color: white !important;
   }
 
   .idp-body {
-    flex-grow: 1; /* Pushes footer to the bottom */
+    flex-grow: 1;
+  }
+
+  .idp-footer {
+    margin-top: auto !important;
   }
 }
