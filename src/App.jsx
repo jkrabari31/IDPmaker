@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import * as XLSX from 'xlsx';
-import { Upload, FileText, Printer, AlertCircle, Download } from 'lucide-react';
+import { Upload, FileText, Printer, AlertCircle, Download, Archive } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf/dist/jspdf.umd.min.js';
+import JSZip from 'jszip';
 import logo2Img from './assets/logo2.png';
 import './App.css';
 
@@ -11,6 +12,7 @@ function App() {
   const [fileName, setFileName] = useState('');
   const [error, setError] = useState('');
   const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadType, setDownloadType] = useState('');
   const [downloadProgress, setDownloadProgress] = useState('');
 
   const handleFileUpload = (e) => {
@@ -97,6 +99,7 @@ function App() {
     if (!pageElements || pageElements.length === 0) return;
 
     setIsDownloading(true);
+    setDownloadType('pdf');
     setDownloadProgress(`Preparing 0 of ${pageElements.length}...`);
 
     try {
@@ -147,6 +150,81 @@ function App() {
       setError("Error generating PDF download. Try using the Print button instead.");
     } finally {
       setIsDownloading(false);
+      setDownloadType('');
+      setDownloadProgress('');
+    }
+  };
+
+  const handleDownloadZIP = async () => {
+    const pageElements = document.querySelectorAll('.idp-page');
+    if (!pageElements || pageElements.length === 0) return;
+
+    setIsDownloading(true);
+    setDownloadType('zip');
+    setDownloadProgress(`Preparing 0 of ${pageElements.length}...`);
+
+    try {
+      const zip = new JSZip();
+      const total = pageElements.length;
+
+      for (let i = 0; i < total; i++) {
+        const pageEl = pageElements[i];
+        const emp = employees[i];
+
+        setDownloadProgress(`Rendering page ${i + 1} of ${total}...`);
+
+        await new Promise(r => setTimeout(r, 10));
+
+        const canvas = await html2canvas(pageEl, {
+          scale: 2,
+          useCORS: true,
+          logging: false,
+          windowWidth: pageEl.scrollWidth,
+          windowHeight: pageEl.scrollHeight
+        });
+
+        const singlePdf = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: 'a4'
+        });
+
+        const imgData = canvas.toDataURL('image/jpeg', 0.95);
+        const imgWidth = 210;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        const renderHeight = Math.min(imgHeight, 297);
+
+        singlePdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, renderHeight);
+        const pdfBlob = singlePdf.output('blob');
+
+        // Format name: EmployeeName_TeamName.pdf
+        const empName = (emp?.name || `Employee_${i + 1}`).trim().replace(/[/\\?%*:|"<>]/g, '');
+        const empTeam = (emp?.team || 'General').trim().replace(/[/\\?%*:|"<>]/g, '');
+        const individualFileName = `${empName}_${empTeam}.pdf`;
+
+        zip.file(individualFileName, pdfBlob);
+      }
+
+      setDownloadProgress('Creating ZIP archive...');
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+
+      const zipFileName = fileName
+        ? fileName.replace(/\.[^/.]+$/, "") + '_Individual_IDPs.zip'
+        : 'Employee_IDPs_Individual.zip';
+
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(zipBlob);
+      link.download = zipFileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+    } catch (err) {
+      console.error("ZIP download error:", err);
+      setError("Error generating ZIP file download.");
+    } finally {
+      setIsDownloading(false);
+      setDownloadType('');
       setDownloadProgress('');
     }
   };
@@ -189,13 +267,17 @@ function App() {
 
           {employees.length > 0 && (
             <div className="action-buttons">
-              <button className="btn-primary" onClick={handlePrint}>
+              <button className="btn-primary" onClick={handlePrint} disabled={isDownloading}>
                 <Printer size={20} />
                 Generate & Print PDFs
               </button>
               <button className="btn-secondary" onClick={handleDownloadPDF} disabled={isDownloading}>
                 <Download size={20} />
-                {isDownloading ? (downloadProgress || "Generating PDF...") : "Download PDF"}
+                {isDownloading && downloadType === 'pdf' ? (downloadProgress || "Generating PDF...") : "Download Combined PDF"}
+              </button>
+              <button className="btn-zip" onClick={handleDownloadZIP} disabled={isDownloading}>
+                <Archive size={20} />
+                {isDownloading && downloadType === 'zip' ? (downloadProgress || "Generating ZIP...") : "Download Individual PDFs (.ZIP)"}
               </button>
             </div>
           )}
